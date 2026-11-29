@@ -1,0 +1,256 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>待ち合わせアプリ</title>
+
+<style>
+body {
+  font-family: sans-serif;
+  background: #eef4ff;
+  margin: 0;
+  padding: 20px;
+  color: #333;
+}
+
+.container {
+  max-width: 450px;
+  margin: auto;
+  background: white;
+  padding: 25px;
+  border-radius: 18px;
+  box-shadow: 0 4px 12px #0002;
+}
+
+h1 {
+  text-align: center;
+  color: #2563eb;
+}
+
+p {
+  font-weight: bold;
+  margin-top: 22px;
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 9px;
+  background: #2563eb;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #1d4ed8;
+}
+
+.green {
+  background: #16a34a;
+}
+
+.green:hover {
+  background: #15803d;
+}
+
+.orange {
+  background: #ea580c;
+}
+
+#result {
+  background: #f1f5f9;
+  padding: 12px;
+  border-radius: 8px;
+  margin-top: 15px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+a {
+  color: #2563eb;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🚉 待ち合わせアプリ</h1>
+<p style="text-align:center;font-weight:normal;">
+友達や家族との待ち合わせを簡単に！
+</p>
+
+<p>① 待ち合わせ駅を入力</p>
+<input
+  type="text"
+  id="station"
+  placeholder="例：新宿駅"
+>
+
+<p>② 自分の現在地を取得</p>
+<button onclick="getLocation()">
+  📍 現在地を取得する
+</button>
+
+<div id="result">
+  現在地はまだ取得されていません
+</div>
+
+<p>③ Googleマップで確認</p>
+<button class="green" onclick="openMap()">
+  🗺️ Googleマップを開く
+</button>
+
+<p>④ LINEなどで共有</p>
+<button class="orange" onclick="shareInfo()">
+  📤 待ち合わせ情報を共有
+</button>
+
+</div>
+
+<script>
+
+let latitude = null;
+let longitude = null;
+
+// 現在地を取得する
+function getLocation() {
+
+  if (!navigator.geolocation) {
+    alert("このブラウザは位置情報に対応していません");
+    return;
+  }
+
+  document.getElementById("result").innerHTML =
+    "現在地を取得しています...";
+
+  navigator.geolocation.getCurrentPosition(
+
+    function(position) {
+
+      latitude = position.coords.latitude;
+      longitude = position.coords.longitude;
+
+      document.getElementById("result").innerHTML =
+        "✅ 現在地を取得しました！<br><br>" +
+        "緯度：" + latitude + "<br>" +
+        "経度：" + longitude + "<br><br>" +
+        "位置情報の取得に成功しました。";
+
+    },
+
+    function(error) {
+
+      let message = "位置情報を取得できませんでした。";
+
+      if (error.code === 1) {
+        message = "位置情報の利用が許可されていません。ブラウザの設定を確認してください。";
+      } else if (error.code === 2) {
+        message = "現在地を確認できませんでした。";
+      } else if (error.code === 3) {
+        message = "位置情報の取得がタイムアウトしました。";
+      }
+
+      document.getElementById("result").innerHTML =
+        "❌ " + message;
+
+    },
+
+    {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 0
+    }
+
+  );
+}
+
+// Googleマップを開く
+function openMap() {
+
+  if (latitude === null) {
+    alert("先に現在地を取得してください");
+    return;
+  }
+
+  const url =
+    "https://www.google.com/maps?q=" +
+    latitude + "," + longitude;
+
+  window.open(url, "_blank");
+
+}
+
+// 待ち合わせ情報を共有する
+async function shareInfo() {
+
+  const station =
+    document.getElementById("station").value.trim();
+
+  if (station === "") {
+    alert("待ち合わせ駅を入力してください");
+    return;
+  }
+
+  if (latitude === null) {
+    alert("先に現在地を取得してください");
+    return;
+  }
+
+  const mapURL =
+    "https://www.google.com/maps?q=" +
+    latitude + "," + longitude;
+
+  const message =
+    "【待ち合わせ情報】\n" +
+    "待ち合わせ駅：" + station + "\n" +
+    "自分の現在地：\n" + mapURL + "\n" +
+    "ここで待ち合わせしよう！";
+
+  // スマホなどの共有機能を利用
+  if (navigator.share) {
+
+    try {
+      await navigator.share({
+        title: "待ち合わせ情報",
+        text: message
+      });
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        alert("共有できませんでした");
+      }
+    }
+
+  } else {
+
+    // 共有機能がない場合はコピー
+    try {
+      await navigator.clipboard.writeText(message);
+      alert("共有文章をコピーしました！LINEなどに貼り付けてください。");
+    } catch (error) {
+      window.prompt("以下の文章をコピーしてください", message);
+    }
+
+  }
+
+}
+
+</script>
+
+</body>
+</html>
